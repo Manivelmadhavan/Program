@@ -1,0 +1,2582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programming Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one centred column. A hero holds the .NET switch; the program grid opens under it; the editor and output panels stack below once a program is picked. */
+:root {
+  --bg: #F6F5FA;
+  --surface: #FFFFFF;
+  --fg: #1B1830;
+  --muted: #5E5A76;
+  --line: #DDD9EA;
+  --accent: #5434D1;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #ECE8FB;
+  --ed-bg: #16142A;
+  --ed-fg: #E6E3F5;
+  --ed-line: #2B2850;
+  --ed-bar: #1E1B38;
+  --ed-gutter: #7A75A6;
+  --kw: #B9A2FF;
+  --str: #8FD6A6;
+  --cm: #8782AE;
+  --num: #F0B27A;
+  --ok: #7BE0A1;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E0D19;
+    --surface: #171528;
+    --fg: #ECEAF7;
+    --muted: #A5A1C0;
+    --line: #2B2947;
+    --accent: #A794FF;
+    --accent-fg: #13101F;
+    --accent-soft: #25203F;
+    --ed-bg: #0A0914;
+    --ed-line: #26233F;
+    --ed-bar: #14122A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E0D19;
+  --surface: #171528;
+  --fg: #ECEAF7;
+  --muted: #A5A1C0;
+  --line: #2B2947;
+  --accent: #A794FF;
+  --accent-fg: #13101F;
+  --accent-soft: #25203F;
+  --ed-bg: #0A0914;
+  --ed-line: #26233F;
+  --ed-bar: #14122A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-block: 40px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Hero */
+.hero { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.05; letter-spacing: -.02em; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 52ch; }
+.net-btn {
+  display: inline-flex; align-items: center; gap: 14px;
+  background: var(--accent); color: var(--accent-fg);
+  border: 0; border-radius: 14px;
+  font-family: var(--font-display); font-weight: 700; font-size: 2rem; letter-spacing: -.01em;
+  padding: 12px 22px 12px 26px;
+  transition: transform .15s ease;
+}
+.langs { display: flex; flex-wrap: wrap; gap: 12px; }
+.net-btn:hover { transform: translateY(-1px); }
+.net-btn:active { transform: translateY(0); }
+.net-btn .chev { width: 14px; height: 14px; border-right: 3px solid currentColor; border-bottom: 3px solid currentColor; transform: rotate(45deg) translate(-3px, -3px); transition: transform .2s ease; }
+.net-btn[aria-expanded="true"] .chev { transform: rotate(225deg) translate(-3px, -3px); }
+.hint { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* Program menu */
+.menu-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.menu-head h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }
+.menu-head span { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+.prog {
+  width: 100%; text-align: left;
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 11px 14px;
+  transition: border-color .15s ease, background .15s ease;
+}
+.prog:hover { border-color: var(--accent); }
+.prog .nm { font-weight: 600; }
+.prog .tg { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.prog[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent); }
+
+/* Editor and output */
+.stack { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 16px; }
+.panel { background: var(--ed-bg); color: var(--ed-fg); border: 1px solid var(--ed-line); border-radius: 12px; overflow: hidden; min-width: 0; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--ed-bar); border-bottom: 1px solid var(--ed-line); padding: 8px 10px 8px 14px; }
+.bar .file { font-family: var(--font-mono); font-size: 13px; display: flex; flex-direction: column; min-width: 0; }
+.bar .file small { color: var(--ed-gutter); font-size: 11px; }
+.actions { display: flex; gap: 8px; }
+.btn { border-radius: 8px; border: 1px solid var(--ed-line); background: transparent; color: var(--ed-fg); padding: 7px 14px; font-size: 14px; font-weight: 600; min-height: 36px; }
+.btn:hover { border-color: var(--kw); }
+.btn.run { background: var(--ok); border-color: var(--ok); color: #0B2416; }
+.btn.run:hover { filter: brightness(1.06); }
+.btn.copy[data-state="done"] { border-color: var(--ok); color: var(--ok); }
+.code-scroll { display: grid; grid-template-columns: auto 1fr; overflow-x: auto; max-height: 520px; overflow-y: auto; }
+pre { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.65; }
+.gutter { position: sticky; left: 0; background: var(--ed-bg); color: var(--ed-gutter); text-align: right; padding: 14px 10px 14px 14px; user-select: none; border-right: 1px solid var(--ed-line); }
+.code { padding: 14px 18px 14px 14px; tab-size: 4; min-width: 0; }
+.k { color: var(--kw); }
+.s { color: var(--str); }
+.c { color: var(--cm); font-style: italic; }
+.n { color: var(--num); }
+.out-body { padding: 14px 16px; min-height: 120px; max-height: 420px; overflow: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.65; white-space: pre; }
+.out-body.idle { color: var(--ed-gutter); }
+.status { font-family: var(--font-mono); font-size: 12px; color: var(--ed-gutter); }
+.status.ok { color: var(--ok); }
+.bar .title { font-family: var(--font-mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; padding: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ed-gutter); }
+.field.wide { grid-column: 1 / -1; }
+.field textarea { resize: vertical; line-height: 1.5; }
+.field input, .field select, .field textarea { width: 100%; min-width: 0; min-height: 40px; background: var(--ed-bar); color: var(--ed-fg); border: 1px solid var(--ed-line); border-radius: 8px; padding: 8px 10px; font-family: var(--font-mono); font-size: 14px; color-scheme: dark; }
+.field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: 2px solid var(--ok); outline-offset: 1px; border-color: var(--ok); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 480px) {
+  body { padding-block: 28px 48px; }
+  .net-btn { font-size: 1.7rem; }
+  .actions { width: 100%; }
+  .actions .btn { flex: 1; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Lab record</p>
+    <h1>Programming Lab</h1>
+    <p class="lede">VB.NET, C++ and Java lab programs, each with short, ready-to-copy code and a sample run you can feed your own input.</p>
+    <div class="langs">
+      <button class="net-btn" id="netBtn" type="button" aria-expanded="false" aria-controls="menu">.NET <span class="chev" aria-hidden="true"></span></button>
+      <button class="net-btn" id="cppBtn" type="button" aria-expanded="false" aria-controls="menu">C++ <span class="chev" aria-hidden="true"></span></button>
+      <button class="net-btn" id="javaBtn" type="button" aria-expanded="false" aria-controls="menu">Java <span class="chev" aria-hidden="true"></span></button>
+    </div>
+    <p class="hint" id="hint">Click .NET, C++ or Java to open a program list.</p>
+  </header>
+
+  <section id="menu" hidden aria-label="Programs">
+    <div class="menu-head"><h2 id="menuTitle">Programs</h2><span id="count"></span></div>
+    <ul class="grid" id="grid"></ul>
+  </section>
+
+  <section class="stack" id="stack" hidden aria-label="Program">
+    <div class="panel">
+      <div class="bar">
+        <div class="file"><span id="fileName"></span><small id="progName"></small></div>
+        <div class="actions">
+          <button class="btn run" id="runBtn" type="button">&#9654; Run</button>
+          <button class="btn copy" id="copyBtn" type="button">Copy</button>
+        </div>
+      </div>
+      <div class="code-scroll">
+        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+        <pre class="code" id="code" tabindex="0"></pre>
+      </div>
+    </div>
+    <div class="panel" id="inPanel" hidden>
+      <div class="bar">
+        <span class="title">Input</span>
+        <span class="status">Type your values, then press Enter or Run</span>
+      </div>
+      <div class="fields" id="fields"></div>
+    </div>
+    <div class="panel">
+      <div class="bar">
+        <span class="title">Output</span>
+        <span class="status" id="status" aria-live="polite">Ready</span>
+      </div>
+      <div class="out-body idle" id="out">Click Run to see the output.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var S = 'sender As Object, e As EventArgs';
+  var fmt = function (n) { return String(+n.toFixed(2)); };
+  var pad = function (s, n) { return String(s).padEnd(n); };
+  var num = function (s) { var t = String(s).trim(); return (t === '' || isNaN(+t)) ? null : +t; };
+  var FMTERR = 'Unhandled Exception: System.FormatException: Input string was not in a correct format.';
+  var todayISO = function () { var d = new Date(), m = d.getMonth() + 1, day = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day; };
+  var students = [[1, 'Arun', 'BCA', 82], [2, 'Divya', 'BCA', 91], [3, 'Karthik', 'MCA', 76], [4, 'Meena', 'MCA', 88]];
+  var studentTable = function () {
+    var rows = [pad('ID', 4) + pad('Name', 9) + pad('Course', 8) + 'Marks', pad('--', 4) + pad('-------', 9) + pad('------', 8) + '-----'];
+    students.forEach(function (r) { rows.push(pad(r[0], 4) + pad(r[1], 9) + pad(r[2], 8) + r[3]); });
+    return rows;
+  };
+
+  var vbPrograms = [
+    {
+      name: 'Finding Factorial Value', tag: 'Console', file: 'Module1.vb',
+      inputs: [{ k: 'n', label: 'Number (n)', type: 'number', value: '5' }],
+      code: `Module FactorialDemo
+    Sub Main()
+        Console.Write("Enter a number: ")
+        Dim n As Integer = Integer.Parse(Console.ReadLine())
+        Dim fact As Long = 1
+
+        If n < 0 Then
+            Console.WriteLine("Factorial is not defined for negative numbers")
+        Else
+            For i As Integer = 1 To n
+                fact = fact * i
+            Next
+            Console.WriteLine("Factorial of " & n & " = " & fact)
+        End If
+        Console.ReadLine()
+    End Sub
+End Module`,
+      run: function (v) {
+        var n = num(v.n), o = ['Enter a number: ' + v.n];
+        if (n === null || n % 1 !== 0) return o.concat(FMTERR).join('\n');
+        if (n < 0) return o.concat('Factorial is not defined for negative numbers').join('\n');
+        if (n > 20) return o.concat('System.OverflowException: the result is too large for Long (use n up to 20)').join('\n');
+        var f = 1n;
+        for (var i = 1; i <= n; i++) f *= BigInt(i);
+        return o.concat('Factorial of ' + n + ' = ' + f.toString()).join('\n');
+      }
+    },
+    {
+      name: 'Quadratic Equation', tag: 'Console', file: 'Module1.vb',
+      inputs: [
+        { k: 'a', label: 'a', type: 'number', value: '1' },
+        { k: 'b', label: 'b', type: 'number', value: '-5' },
+        { k: 'c', label: 'c', type: 'number', value: '6' }
+      ],
+      code: `Module QuadraticDemo
+    Sub Main()
+        Console.Write("Enter a: ")
+        Dim a As Double = Double.Parse(Console.ReadLine())
+        Console.Write("Enter b: ")
+        Dim b As Double = Double.Parse(Console.ReadLine())
+        Console.Write("Enter c: ")
+        Dim c As Double = Double.Parse(Console.ReadLine())
+
+        If a = 0 Then
+            Console.WriteLine("Not a quadratic equation (a cannot be 0)")
+            Return
+        End If
+
+        Dim d As Double = b * b - 4 * a * c
+        If d > 0 Then
+            Console.WriteLine("Roots are real and different")
+            Console.WriteLine("Root 1 = " & (-b + Math.Sqrt(d)) / (2 * a))
+            Console.WriteLine("Root 2 = " & (-b - Math.Sqrt(d)) / (2 * a))
+        ElseIf d = 0 Then
+            Console.WriteLine("Roots are real and equal")
+            Console.WriteLine("Root = " & -b / (2 * a))
+        Else
+            Console.WriteLine("Roots are imaginary")
+            Console.WriteLine("Root 1 = " & -b / (2 * a) & " + " & Math.Sqrt(-d) / Math.Abs(2 * a) & "i")
+            Console.WriteLine("Root 2 = " & -b / (2 * a) & " - " & Math.Sqrt(-d) / Math.Abs(2 * a) & "i")
+        End If
+        Console.ReadLine()
+    End Sub
+End Module`,
+      run: function (v) {
+        var a = num(v.a), b = num(v.b), c = num(v.c);
+        var o = ['Enter a: ' + v.a, 'Enter b: ' + v.b, 'Enter c: ' + v.c];
+        if (a === null || b === null || c === null) return o.concat(FMTERR).join('\n');
+        if (a === 0) return o.concat('Not a quadratic equation (a cannot be 0)').join('\n');
+        var d = b * b - 4 * a * c;
+        if (d > 0) {
+          o.push('Roots are real and different');
+          o.push('Root 1 = ' + fmt((-b + Math.sqrt(d)) / (2 * a)));
+          o.push('Root 2 = ' + fmt((-b - Math.sqrt(d)) / (2 * a)));
+        } else if (d === 0) {
+          o.push('Roots are real and equal');
+          o.push('Root = ' + fmt(-b / (2 * a)));
+        } else {
+          var re = -b / (2 * a), im = Math.sqrt(-d) / Math.abs(2 * a);
+          o.push('Roots are imaginary');
+          o.push('Root 1 = ' + fmt(re) + ' + ' + fmt(im) + 'i');
+          o.push('Root 2 = ' + fmt(re) + ' - ' + fmt(im) + 'i');
+        }
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Temperature Conversion', tag: 'Console', file: 'Module1.vb',
+      inputs: [
+        { k: 'choice', label: 'Choice', type: 'select', value: '1', options: [['1', '1 - Celsius to Fahrenheit'], ['2', '2 - Fahrenheit to Celsius']] },
+        { k: 't', label: 'Temperature', type: 'number', value: '37' }
+      ],
+      code: `Module TemperatureDemo
+    Sub Main()
+        Console.WriteLine("1. Celsius to Fahrenheit")
+        Console.WriteLine("2. Fahrenheit to Celsius")
+        Console.Write("Enter your choice: ")
+        Dim choice As Integer = Integer.Parse(Console.ReadLine())
+        Console.Write("Enter temperature: ")
+        Dim t As Double = Double.Parse(Console.ReadLine())
+
+        If choice = 1 Then
+            Console.WriteLine(t & " C = " & ((t * 9 / 5) + 32) & " F")
+        ElseIf choice = 2 Then
+            Console.WriteLine(t & " F = " & ((t - 32) * 5 / 9) & " C")
+        Else
+            Console.WriteLine("Invalid choice")
+        End If
+        Console.ReadLine()
+    End Sub
+End Module`,
+      run: function (v) {
+        var o = ['1. Celsius to Fahrenheit', '2. Fahrenheit to Celsius', 'Enter your choice: ' + v.choice, 'Enter temperature: ' + v.t];
+        var t = num(v.t);
+        if (t === null) return o.concat(FMTERR).join('\n');
+        if (v.choice === '1') o.push(t + ' C = ' + fmt(t * 9 / 5 + 32) + ' F');
+        else o.push(t + ' F = ' + fmt((t - 32) * 5 / 9) + ' C');
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Login Control', tag: 'Windows Forms', file: 'Form1.vb',
+      inputs: [
+        { k: 'user', label: 'Username', type: 'text', value: 'admin' },
+        { k: 'pass', label: 'Password', type: 'password', value: '1234' }
+      ],
+      code: `' Controls: txtUser (TextBox), txtPass (TextBox, PasswordChar = "*"),
+'           btnLogin (Button), btnClear (Button)
+Public Class Form1
+    Private Sub btnLogin_Click(${S}) Handles btnLogin.Click
+        If txtUser.Text = "admin" And txtPass.Text = "1234" Then
+            MessageBox.Show("Login Successful", "Login", MessageBoxButtons.OK, MessageBoxIcon.Information)
+        Else
+            MessageBox.Show("Invalid Username or Password", "Login", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End If
+    End Sub
+
+    Private Sub btnClear_Click(${S}) Handles btnClear.Click
+        txtUser.Clear()
+        txtPass.Clear()
+        txtUser.Focus()
+    End Sub
+End Class`,
+      run: function (v) {
+        var ok = v.user === 'admin' && v.pass === '1234';
+        return ['Username: ' + v.user + '    Password: ' + '*'.repeat(v.pass.length),
+          '[MessageBox] ' + (ok ? 'Login Successful' : 'Invalid Username or Password')].join('\n');
+      }
+    },
+    {
+      name: 'Create and Validate Login Form', tag: 'Windows Forms', file: 'Form1.vb',
+      inputs: [
+        { k: 'user', label: 'Username', type: 'text', value: 'admin' },
+        { k: 'pass', label: 'Password', type: 'password', value: '1234' }
+      ],
+      code: `' Controls: txtUser, txtPass, btnLogin.  Form2 is the home page after login.
+Public Class Form1
+    Private Sub Form1_Load(${S}) Handles MyBase.Load
+        txtPass.PasswordChar = "*"
+    End Sub
+
+    Private Sub btnLogin_Click(${S}) Handles btnLogin.Click
+        If txtUser.Text.Trim() = "" Then
+            MessageBox.Show("Enter the username")
+            txtUser.Focus()
+        ElseIf txtPass.Text.Trim() = "" Then
+            MessageBox.Show("Enter the password")
+            txtPass.Focus()
+        ElseIf txtPass.Text.Length < 4 Then
+            MessageBox.Show("Password must have at least 4 characters")
+            txtPass.Focus()
+        ElseIf txtUser.Text = "admin" AndAlso txtPass.Text = "1234" Then
+            MessageBox.Show("Welcome " & txtUser.Text)
+            Me.Hide()
+            Form2.Show()
+        Else
+            MessageBox.Show("Invalid login")
+        End If
+    End Sub
+End Class`,
+      run: function (v) {
+        var p = v.pass, m;
+        if (v.user.trim() === '') m = 'Enter the username';
+        else if (p.trim() === '') m = 'Enter the password';
+        else if (p.length < 4) m = 'Password must have at least 4 characters';
+        else if (v.user === 'admin' && p === '1234') m = 'Welcome ' + v.user;
+        else m = 'Invalid login';
+        var o = ['Username: ' + v.user + '    Password: ' + '*'.repeat(p.length), '[MessageBox] ' + m];
+        if (m.indexOf('Welcome') === 0) o.push('Form1 hidden, Form2 opened');
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Common Dialog Controls', tag: 'Windows Forms', file: 'Form1.vb',
+      code: `' Controls: RichTextBox1, OpenFileDialog1, SaveFileDialog1, ColorDialog1, FontDialog1
+'           and four buttons: btnOpen, btnSave, btnColor, btnFont
+Public Class Form1
+    Private Sub btnOpen_Click(${S}) Handles btnOpen.Click
+        OpenFileDialog1.Filter = "Text Files|*.txt|All Files|*.*"
+        If OpenFileDialog1.ShowDialog() = DialogResult.OK Then
+            RichTextBox1.LoadFile(OpenFileDialog1.FileName, RichTextBoxStreamType.PlainText)
+        End If
+    End Sub
+
+    Private Sub btnSave_Click(${S}) Handles btnSave.Click
+        SaveFileDialog1.Filter = "Text Files|*.txt"
+        If SaveFileDialog1.ShowDialog() = DialogResult.OK Then
+            RichTextBox1.SaveFile(SaveFileDialog1.FileName, RichTextBoxStreamType.PlainText)
+        End If
+    End Sub
+
+    Private Sub btnColor_Click(${S}) Handles btnColor.Click
+        If ColorDialog1.ShowDialog() = DialogResult.OK Then
+            RichTextBox1.ForeColor = ColorDialog1.Color
+        End If
+    End Sub
+
+    Private Sub btnFont_Click(${S}) Handles btnFont.Click
+        If FontDialog1.ShowDialog() = DialogResult.OK Then
+            RichTextBox1.Font = FontDialog1.Font
+        End If
+    End Sub
+End Class`,
+      run: function () {
+        return ['Open   -> C:\\Users\\Student\\notes.txt loaded into RichTextBox1',
+          'Save   -> RichTextBox1 saved to C:\\Users\\Student\\result.txt',
+          'Color  -> ForeColor = Color [Crimson]',
+          'Font   -> Font = Segoe UI, 14pt, style=Bold'].join('\n');
+      }
+    },
+    {
+      name: 'Adrotator Control', tag: 'ASP.NET', file: 'Default.aspx',
+      code: `<!-- Ads.xml -->
+<Advertisements>
+  <Ad>
+    <ImageUrl>ad1.jpg</ImageUrl>
+    <NavigateUrl>http://www.microsoft.com</NavigateUrl>
+    <AlternateText>Microsoft</AlternateText>
+    <Impressions>50</Impressions>
+  </Ad>
+  <Ad>
+    <ImageUrl>ad2.jpg</ImageUrl>
+    <NavigateUrl>http://visualstudio.microsoft.com</NavigateUrl>
+    <AlternateText>Visual Studio</AlternateText>
+    <Impressions>30</Impressions>
+  </Ad>
+  <Ad>
+    <ImageUrl>ad3.jpg</ImageUrl>
+    <NavigateUrl>http://www.asp.net</NavigateUrl>
+    <AlternateText>ASP.NET</AlternateText>
+    <Impressions>20</Impressions>
+  </Ad>
+</Advertisements>
+
+<!-- Default.aspx -->
+<form id="form1" runat="server">
+    <asp:AdRotator ID="AdRotator1" runat="server"
+        AdvertisementFile="~/Ads.xml" Target="_blank" />
+</form>`,
+      run: function () {
+        var ads = [['ad1.jpg', 'Microsoft', 'http://www.microsoft.com'], ['ad2.jpg', 'Visual Studio', 'http://visualstudio.microsoft.com'], ['ad3.jpg', 'ASP.NET', 'http://www.asp.net']];
+        var a = ads[Math.floor(Math.random() * ads.length)];
+        return ['Page loaded. AdRotator picked one ad from Ads.xml:', '', 'Image : ' + a[0], 'Alt   : ' + a[1], 'Link  : ' + a[2], '', 'Refresh the page (Run again) to see another ad.'].join('\n');
+      }
+    },
+    {
+      name: 'Calendar Control', tag: 'ASP.NET', file: 'Default.aspx.vb',
+      inputs: [{ k: 'date', label: 'Select a date', type: 'date', value: function () { return todayISO(); } }],
+      code: `<!-- Default.aspx -->
+<form id="form1" runat="server">
+    <asp:Calendar ID="Calendar1" runat="server"
+        OnSelectionChanged="Calendar1_SelectionChanged" />
+    <asp:Label ID="Label1" runat="server" />
+    <asp:Label ID="Label2" runat="server" />
+</form>
+
+' Default.aspx.vb
+Partial Class _Default
+    Inherits System.Web.UI.Page
+
+    Protected Sub Calendar1_SelectionChanged(${S})
+        Label1.Text = "Selected Date: " & Calendar1.SelectedDate.ToLongDateString()
+        Label2.Text = "Day: " & Calendar1.SelectedDate.DayOfWeek.ToString()
+    End Sub
+End Class`,
+      run: function (v) {
+        if (!v.date) return 'No date selected.';
+        var p = v.date.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+        return 'Selected Date: ' + d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + '\nDay: ' + d.toLocaleDateString('en-US', { weekday: 'long' });
+      }
+    },
+    {
+      name: 'Treeview Control', tag: 'Windows Forms', file: 'Form1.vb',
+      inputs: [{ k: 'node', label: 'Click on node', type: 'select', value: 'Windows', options: [['Computer', 'Computer'], ['C Drive', 'C Drive'], ['Program Files', 'Program Files'], ['Windows', 'Windows'], ['D Drive', 'D Drive'], ['Documents', 'Documents']] }],
+      code: `' Controls: TreeView1, Label1
+Public Class Form1
+    Private Sub Form1_Load(${S}) Handles MyBase.Load
+        Dim root As TreeNode = TreeView1.Nodes.Add("Computer")
+        Dim cDrive As TreeNode = root.Nodes.Add("C Drive")
+        cDrive.Nodes.Add("Program Files")
+        cDrive.Nodes.Add("Windows")
+        Dim dDrive As TreeNode = root.Nodes.Add("D Drive")
+        dDrive.Nodes.Add("Documents")
+        TreeView1.ExpandAll()
+    End Sub
+
+    Private Sub TreeView1_AfterSelect(sender As Object, e As TreeViewEventArgs) Handles TreeView1.AfterSelect
+        Label1.Text = "Selected: " & e.Node.Text
+    End Sub
+End Class`,
+      run: function (v) {
+        return ['Computer', '├─ C Drive', '│  ├─ Program Files', '│  └─ Windows', '└─ D Drive', '   └─ Documents', '', 'Click on ' + v.node + ' -> Label1: Selected: ' + v.node].join('\n');
+      }
+    },
+    {
+      name: 'ActiveX Control', tag: 'Class Library', file: 'CounterControl.vb',
+      code: `' Step 1: New Project > Windows Forms Control Library
+' Step 2: Add a Label (lblCount) and a Button (btnCount) to the UserControl
+' Step 3: Project Properties > Compile > tick "Register for COM interop"
+' Step 4: Build the project. The control can now be used in any COM container.
+Imports System.Runtime.InteropServices
+
+<ComVisible(True)>
+<ClassInterface(ClassInterfaceType.AutoDual)>
+Public Class CounterControl
+    Inherits UserControl
+
+    Private count As Integer = 0
+
+    Private Sub btnCount_Click(${S}) Handles btnCount.Click
+        count += 1
+        lblCount.Text = "Count = " & count
+    End Sub
+
+    Public Sub Reset()
+        count = 0
+        lblCount.Text = "Count = 0"
+    End Sub
+End Class`,
+      run: function () {
+        return ['Build succeeded.', 'Registering CounterControl for COM interop... done.', '',
+          'Button clicked 3 times -> Count = 3', 'Reset() called          -> Count = 0'].join('\n');
+      }
+    },
+    {
+      name: 'Data Control', tag: 'ADO.NET', file: 'Form1.vb',
+      code: `Imports System.Data.OleDb
+
+' Controls: DataGridView1
+Public Class Form1
+    Dim con As New OleDbConnection("Provider=Microsoft.ACE.OLEDB.12.0;Data Source=C:\\Students.accdb")
+    Dim da As OleDbDataAdapter
+    Dim ds As New DataSet()
+
+    Private Sub Form1_Load(${S}) Handles MyBase.Load
+        da = New OleDbDataAdapter("SELECT * FROM Student", con)
+        da.Fill(ds, "Student")
+        DataGridView1.DataSource = ds.Tables("Student")
+    End Sub
+End Class`,
+      run: function () {
+        return studentTable().concat(['', students.length + ' rows loaded into DataGridView1']).join('\n');
+      }
+    },
+    {
+      name: 'MDI', tag: 'Windows Forms', file: 'MainForm.vb',
+      code: `' MainForm has a MenuStrip: File > New, Window > Cascade / Tile Horizontal / Tile Vertical
+' Form2 is the child form.
+Public Class MainForm
+    Private Sub MainForm_Load(${S}) Handles MyBase.Load
+        Me.IsMdiContainer = True
+    End Sub
+
+    Private Sub NewToolStripMenuItem_Click(${S}) Handles NewToolStripMenuItem.Click
+        Dim child As New Form2()
+        child.MdiParent = Me
+        child.Text = "Child Window " & (Me.MdiChildren.Length + 1)
+        child.Show()
+    End Sub
+
+    Private Sub CascadeToolStripMenuItem_Click(${S}) Handles CascadeToolStripMenuItem.Click
+        Me.LayoutMdi(MdiLayout.Cascade)
+    End Sub
+
+    Private Sub TileHorizontalToolStripMenuItem_Click(${S}) Handles TileHorizontalToolStripMenuItem.Click
+        Me.LayoutMdi(MdiLayout.TileHorizontal)
+    End Sub
+
+    Private Sub TileVerticalToolStripMenuItem_Click(${S}) Handles TileVerticalToolStripMenuItem.Click
+        Me.LayoutMdi(MdiLayout.TileVertical)
+    End Sub
+End Class`,
+      run: function () {
+        return ['MainForm opened (IsMdiContainer = True)', 'File > New              -> "Child Window 1" opened inside MainForm',
+          'File > New              -> "Child Window 2" opened inside MainForm', 'Window > Cascade        -> children cascaded',
+          'Window > Tile Vertical  -> children tiled side by side', '', 'MdiChildren.Length = 2'].join('\n');
+      }
+    },
+    {
+      name: 'Menus', tag: 'Windows Forms', file: 'Form1.vb',
+      code: `' Controls: MenuStrip1 (File, Edit, Format), RichTextBox1, OpenFileDialog1
+Public Class Form1
+    Private Sub NewToolStripMenuItem_Click(${S}) Handles NewToolStripMenuItem.Click
+        RichTextBox1.Clear()
+    End Sub
+
+    Private Sub OpenToolStripMenuItem_Click(${S}) Handles OpenToolStripMenuItem.Click
+        If OpenFileDialog1.ShowDialog() = DialogResult.OK Then
+            RichTextBox1.LoadFile(OpenFileDialog1.FileName, RichTextBoxStreamType.PlainText)
+        End If
+    End Sub
+
+    Private Sub ExitToolStripMenuItem_Click(${S}) Handles ExitToolStripMenuItem.Click
+        Application.Exit()
+    End Sub
+
+    Private Sub CutToolStripMenuItem_Click(${S}) Handles CutToolStripMenuItem.Click
+        RichTextBox1.Cut()
+    End Sub
+
+    Private Sub CopyToolStripMenuItem_Click(${S}) Handles CopyToolStripMenuItem.Click
+        RichTextBox1.Copy()
+    End Sub
+
+    Private Sub PasteToolStripMenuItem_Click(${S}) Handles PasteToolStripMenuItem.Click
+        RichTextBox1.Paste()
+    End Sub
+
+    Private Sub BoldToolStripMenuItem_Click(${S}) Handles BoldToolStripMenuItem.Click
+        RichTextBox1.SelectionFont = New Font(RichTextBox1.Font, FontStyle.Bold)
+    End Sub
+End Class`,
+      run: function () {
+        return ['File > New      -> RichTextBox1 cleared', 'File > Open     -> notes.txt loaded', 'Edit > Cut      -> selected text moved to clipboard',
+          'Edit > Copy     -> selected text copied', 'Edit > Paste    -> clipboard text inserted', 'Format > Bold   -> selection set to Bold', 'File > Exit     -> application closed'].join('\n');
+      }
+    },
+    {
+      name: 'Events', tag: 'Windows Forms', file: 'Form1.vb',
+      inputs: [{ k: 'text', label: 'Type in txtName', type: 'text', value: 'Ab' }],
+      code: `' Controls: btnClick (Button), txtName (TextBox), lstLog (ListBox)
+Public Class Form1
+    Private Sub Form1_Resize(${S}) Handles Me.Resize
+        lstLog.Items.Add("Form Resized")
+    End Sub
+
+    Private Sub btnClick_MouseEnter(${S}) Handles btnClick.MouseEnter
+        lstLog.Items.Add("Mouse Enter")
+    End Sub
+
+    Private Sub btnClick_Click(${S}) Handles btnClick.Click
+        lstLog.Items.Add("Button Click")
+    End Sub
+
+    Private Sub btnClick_MouseLeave(${S}) Handles btnClick.MouseLeave
+        lstLog.Items.Add("Mouse Leave")
+    End Sub
+
+    Private Sub txtName_KeyPress(sender As Object, e As KeyPressEventArgs) Handles txtName.KeyPress
+        lstLog.Items.Add("Key Pressed: " & e.KeyChar)
+    End Sub
+
+    Private Sub txtName_TextChanged(${S}) Handles txtName.TextChanged
+        lstLog.Items.Add("Text Changed: " & txtName.Text)
+    End Sub
+End Class`,
+      run: function (v) {
+        var o = ['Form Resized', 'Mouse Enter', 'Button Click', 'Mouse Leave'], s = '';
+        for (var i = 0; i < v.text.length; i++) {
+          s += v.text[i];
+          o.push('Key Pressed: ' + v.text[i]);
+          o.push('Text Changed: ' + s);
+        }
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Crystal Reports', tag: 'Reporting', file: 'Form1.vb',
+      code: `Imports System.Data.OleDb
+Imports CrystalDecisions.CrystalReports.Engine
+
+' Controls: CrystalReportViewer1, btnReport
+' StudentReport.rpt is designed with Report Wizard (fields: ID, Name, Course, Marks)
+Public Class Form1
+    Private Sub btnReport_Click(${S}) Handles btnReport.Click
+        Dim con As New OleDbConnection("Provider=Microsoft.ACE.OLEDB.12.0;Data Source=C:\\Students.accdb")
+        Dim da As New OleDbDataAdapter("SELECT * FROM Student", con)
+        Dim ds As New DataSet()
+        da.Fill(ds, "Student")
+
+        Dim rpt As New ReportDocument()
+        rpt.Load("C:\\Reports\\StudentReport.rpt")
+        rpt.SetDataSource(ds.Tables("Student"))
+
+        CrystalReportViewer1.ReportSource = rpt
+        CrystalReportViewer1.Refresh()
+    End Sub
+End Class`,
+      run: function () {
+        var total = students.reduce(function (s, r) { return s + r[3]; }, 0);
+        return ['Crystal Report Viewer - StudentReport.rpt', '==========================================', '            STUDENT REPORT', ''].concat(studentTable(), ['', 'Total students : ' + students.length, 'Average marks  : ' + fmt(total / students.length), 'Page 1 of 1']).join('\n');
+      }
+    }
+  ];
+
+  var ints = function (s, max) {
+    var t = String(s).trim().split(/[\s,]+/).filter(Boolean);
+    if (!t.length || t.length > max) return null;
+    var r = [];
+    for (var i = 0; i < t.length; i++) {
+      var x = Number(t[i]);
+      if (isNaN(x) || x % 1 !== 0) return null;
+      r.push(x);
+    }
+    return r;
+  };
+  var g6 = function (n) { return String(+n.toPrecision(6)); };
+  var BADIN = 'Invalid input: enter whole numbers separated by spaces.';
+  var opsList = function (text) { return text.split(/[,;\n]+/).map(function (s) { return s.trim(); }).filter(Boolean); };
+  var prec = function (c) { return c === '^' ? 3 : (c === '*' || c === '/') ? 2 : (c === '+' || c === '-') ? 1 : 0; };
+  var showList = function (a) { return a.length ? a.join(' <-> ') : 'List is empty'; };
+
+  var cppPrograms = [
+    {
+      name: 'String Palindrome', tag: 'C++', file: 'palindrome.cpp',
+      inputs: [{ k: 's', label: 'String', type: 'text', value: 'madam' }],
+      code: `#include <iostream>
+#include <string>
+using namespace std;
+
+int main() {
+    string str;
+    cout << "Enter a string: ";
+    cin >> str;
+
+    int i = 0, j = str.length() - 1;
+    bool isPalindrome = true;
+    while (i < j) {
+        if (str[i] != str[j]) {
+            isPalindrome = false;
+            break;
+        }
+        i++;
+        j--;
+    }
+
+    if (isPalindrome)
+        cout << str << " is a palindrome" << endl;
+    else
+        cout << str << " is not a palindrome" << endl;
+    return 0;
+}`,
+      run: function (v) {
+        var s = v.s.trim().split(/\s+/)[0] || '';
+        if (!s) return 'Enter a string:\nNo input given.';
+        var i = 0, j = s.length - 1, p = true;
+        while (i < j) { if (s[i] !== s[j]) { p = false; break; } i++; j--; }
+        return 'Enter a string: ' + s + '\n' + s + (p ? ' is a palindrome' : ' is not a palindrome');
+      }
+    },
+    {
+      name: 'Constructor and Destructor', tag: 'C++', file: 'constructor.cpp',
+      code: `#include <iostream>
+using namespace std;
+
+class Demo {
+    int id;
+public:
+    Demo(int i) {
+        id = i;
+        cout << "Constructor called for object " << id << endl;
+    }
+    ~Demo() {
+        cout << "Destructor called for object " << id << endl;
+    }
+};
+
+int main() {
+    Demo d1(1);
+    {
+        Demo d2(2);
+        cout << "Inside inner block" << endl;
+    }
+    cout << "Back in main" << endl;
+    return 0;
+}`,
+      run: function () {
+        return ['Constructor called for object 1', 'Constructor called for object 2', 'Inside inner block',
+          'Destructor called for object 2', 'Back in main', 'Destructor called for object 1'].join('\n');
+      }
+    },
+    {
+      name: 'Function Overloading (Sum)', tag: 'C++', file: 'overload.cpp',
+      inputs: [
+        { k: 'a', label: 'Integer a', type: 'number', value: '10' },
+        { k: 'b', label: 'Integer b', type: 'number', value: '20' },
+        { k: 'c', label: 'Integer c', type: 'number', value: '30' },
+        { k: 'x', label: 'Decimal x', type: 'number', value: '2.5' },
+        { k: 'y', label: 'Decimal y', type: 'number', value: '3.5' }
+      ],
+      code: `#include <iostream>
+using namespace std;
+
+int sum(int a, int b) {
+    return a + b;
+}
+
+double sum(double a, double b) {
+    return a + b;
+}
+
+int sum(int a, int b, int c) {
+    return a + b + c;
+}
+
+int main() {
+    int a, b, c;
+    double x, y;
+    cout << "Enter three integers: ";
+    cin >> a >> b >> c;
+    cout << "Enter two decimal numbers: ";
+    cin >> x >> y;
+
+    cout << "sum(int, int)       = " << sum(a, b) << endl;
+    cout << "sum(double, double) = " << sum(x, y) << endl;
+    cout << "sum(int, int, int)  = " << sum(a, b, c) << endl;
+    return 0;
+}`,
+      run: function (v) {
+        var a = num(v.a), b = num(v.b), c = num(v.c), x = num(v.x), y = num(v.y);
+        if ([a, b, c, x, y].some(function (n) { return n === null; })) return 'Invalid input: enter numbers in every box.';
+        a = Math.trunc(a); b = Math.trunc(b); c = Math.trunc(c);
+        return ['Enter three integers: ' + a + ' ' + b + ' ' + c, 'Enter two decimal numbers: ' + x + ' ' + y,
+          'sum(int, int)       = ' + (a + b), 'sum(double, double) = ' + g6(x + y), 'sum(int, int, int)  = ' + (a + b + c)].join('\n');
+      }
+    },
+    {
+      name: 'Inheritance – Student Data', tag: 'C++', file: 'inheritance.cpp',
+      inputs: [
+        { k: 'name', label: 'Name', type: 'text', value: 'Arun' },
+        { k: 'roll', label: 'Roll number', type: 'number', value: '101' },
+        { k: 'marks', label: 'Marks', type: 'number', value: '82' }
+      ],
+      code: `#include <iostream>
+#include <string>
+using namespace std;
+
+class Person {
+protected:
+    string name;
+    int roll;
+public:
+    void getPerson() {
+        cout << "Enter name: ";
+        cin >> name;
+        cout << "Enter roll number: ";
+        cin >> roll;
+    }
+};
+
+class Student : public Person {
+    float marks;
+public:
+    void getStudent() {
+        getPerson();
+        cout << "Enter marks: ";
+        cin >> marks;
+    }
+    void display() {
+        cout << endl << "--- Student Data ---" << endl;
+        cout << "Name    : " << name << endl;
+        cout << "Roll No : " << roll << endl;
+        cout << "Marks   : " << marks << endl;
+        cout << "Result  : " << (marks >= 40 ? "Pass" : "Fail") << endl;
+    }
+};
+
+int main() {
+    Student s;
+    s.getStudent();
+    s.display();
+    return 0;
+}`,
+      run: function (v) {
+        var nm = v.name.trim().split(/\s+/)[0] || '', roll = num(v.roll), m = num(v.marks);
+        if (!nm || roll === null || m === null) return 'Invalid input: fill in the name, roll number and marks.';
+        roll = Math.trunc(roll);
+        return ['Enter name: ' + nm, 'Enter roll number: ' + roll, 'Enter marks: ' + m, '', '--- Student Data ---',
+          'Name    : ' + nm, 'Roll No : ' + roll, 'Marks   : ' + g6(m), 'Result  : ' + (m >= 40 ? 'Pass' : 'Fail')].join('\n');
+      }
+    },
+    {
+      name: 'Reading Data from a Text File', tag: 'C++', file: 'readfile.cpp',
+      inputs: [{ k: 'content', label: 'Contents of data.txt (leave empty for a missing file)', type: 'textarea', wide: true, value: 'Hello, this is line one.\nThis is line two.\nC++ file handling is easy.' }],
+      code: `#include <iostream>
+#include <fstream>
+#include <string>
+using namespace std;
+
+int main() {
+    ifstream fin("data.txt");
+    if (!fin) {
+        cout << "Error: unable to open data.txt" << endl;
+        return 1;
+    }
+
+    string line;
+    int count = 0;
+    while (getline(fin, line)) {
+        cout << line << endl;
+        count++;
+    }
+    fin.close();
+
+    cout << "Total lines: " << count << endl;
+    return 0;
+}`,
+      run: function (v) {
+        if (v.content === '') return 'Error: unable to open data.txt';
+        var lines = v.content.split('\n');
+        if (lines[lines.length - 1] === '') lines.pop();
+        return lines.concat('Total lines: ' + lines.length).join('\n');
+      }
+    },
+    {
+      name: 'Binary Search', tag: 'C++', file: 'binsearch.cpp',
+      inputs: [
+        { k: 'arr', label: 'Sorted elements', type: 'text', wide: true, value: '10 20 30 40 50 60', placeholder: 'numbers separated by spaces' },
+        { k: 'key', label: 'Key to search', type: 'number', value: '40' }
+      ],
+      code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int arr[100], n, key;
+    cout << "Enter number of elements: ";
+    cin >> n;
+    cout << "Enter sorted elements: ";
+    for (int i = 0; i < n; i++)
+        cin >> arr[i];
+    cout << "Enter key to search: ";
+    cin >> key;
+
+    int low = 0, high = n - 1, pos = -1;
+    while (low <= high) {
+        int mid = (low + high) / 2;
+        if (arr[mid] == key) {
+            pos = mid;
+            break;
+        } else if (arr[mid] < key) {
+            low = mid + 1;
+        } else {
+            high = mid - 1;
+        }
+    }
+
+    if (pos != -1)
+        cout << "Element found at position " << pos + 1 << endl;
+    else
+        cout << "Element not found" << endl;
+    return 0;
+}`,
+      run: function (v) {
+        var a = ints(v.arr, 100), key = num(v.key);
+        if (!a || key === null || key % 1 !== 0) return BADIN + ' (at most 100 elements)';
+        var lo = 0, hi = a.length - 1, pos = -1;
+        while (lo <= hi) {
+          var mid = Math.floor((lo + hi) / 2);
+          if (a[mid] === key) { pos = mid; break; }
+          else if (a[mid] < key) lo = mid + 1;
+          else hi = mid - 1;
+        }
+        return ['Enter number of elements: ' + a.length, 'Enter sorted elements: ' + a.join(' '), 'Enter key to search: ' + key,
+          pos !== -1 ? 'Element found at position ' + (pos + 1) : 'Element not found'].join('\n');
+      }
+    },
+    {
+      name: 'Stack Using Array', tag: 'C++', file: 'stack.cpp',
+      inputs: [{ k: 'ops', label: 'Operations (push N, pop, display), separated by commas', type: 'text', wide: true, value: 'push 10, push 20, push 30, display, pop, display' }],
+      code: `#include <iostream>
+using namespace std;
+
+#define MAX 5
+
+int st[MAX];
+int top = -1;
+
+void push(int x) {
+    if (top == MAX - 1) {
+        cout << "Stack Overflow" << endl;
+    } else {
+        st[++top] = x;
+        cout << x << " pushed into stack" << endl;
+    }
+}
+
+void pop() {
+    if (top == -1)
+        cout << "Stack Underflow" << endl;
+    else
+        cout << st[top--] << " popped from stack" << endl;
+}
+
+void display() {
+    if (top == -1) {
+        cout << "Stack is empty" << endl;
+        return;
+    }
+    cout << "Stack elements: ";
+    for (int i = top; i >= 0; i--)
+        cout << st[i] << " ";
+    cout << endl;
+}
+
+int main() {
+    int choice, x;
+    do {
+        cout << endl << "1.Push  2.Pop  3.Display  4.Exit" << endl;
+        cout << "Enter choice: ";
+        cin >> choice;
+        switch (choice) {
+            case 1:
+                cout << "Enter value: ";
+                cin >> x;
+                push(x);
+                break;
+            case 2:
+                pop();
+                break;
+            case 3:
+                display();
+                break;
+            case 4:
+                break;
+            default:
+                cout << "Invalid choice" << endl;
+        }
+    } while (choice != 4);
+    return 0;
+}`,
+      run: function (v) {
+        var st = [], MAX = 5, o = [];
+        opsList(v.ops).forEach(function (op) {
+          var parts = op.split(/\s+/), cmd = parts[0].toLowerCase();
+          o.push('> ' + op);
+          if (cmd === 'push') {
+            var x = parts[1] === undefined ? null : num(parts[1]);
+            if (x === null || x % 1 !== 0) o.push('Invalid value');
+            else if (st.length === MAX) o.push('Stack Overflow');
+            else { st.push(x); o.push(x + ' pushed into stack'); }
+          } else if (cmd === 'pop') {
+            o.push(st.length ? st.pop() + ' popped from stack' : 'Stack Underflow');
+          } else if (cmd === 'display') {
+            o.push(st.length ? 'Stack elements: ' + st.slice().reverse().join(' ') : 'Stack is empty');
+          } else {
+            o.push('Invalid choice');
+          }
+        });
+        return o.length ? o.join('\n') : 'No operations given.';
+      }
+    },
+    {
+      name: 'Queue Using Array', tag: 'C++', file: 'queue.cpp',
+      inputs: [{ k: 'ops', label: 'Operations (enqueue N, dequeue, display), separated by commas', type: 'text', wide: true, value: 'enqueue 10, enqueue 20, enqueue 30, display, dequeue, display' }],
+      code: `#include <iostream>
+using namespace std;
+
+#define MAX 5
+
+int q[MAX];
+int front = 0, rear = -1;
+
+void enqueue(int x) {
+    if (rear == MAX - 1) {
+        cout << "Queue Overflow" << endl;
+    } else {
+        q[++rear] = x;
+        cout << x << " added to queue" << endl;
+    }
+}
+
+void dequeue() {
+    if (front > rear)
+        cout << "Queue Underflow" << endl;
+    else
+        cout << q[front++] << " removed from queue" << endl;
+}
+
+void display() {
+    if (front > rear) {
+        cout << "Queue is empty" << endl;
+        return;
+    }
+    cout << "Queue elements: ";
+    for (int i = front; i <= rear; i++)
+        cout << q[i] << " ";
+    cout << endl;
+}
+
+int main() {
+    int choice, x;
+    do {
+        cout << endl << "1.Enqueue  2.Dequeue  3.Display  4.Exit" << endl;
+        cout << "Enter choice: ";
+        cin >> choice;
+        switch (choice) {
+            case 1:
+                cout << "Enter value: ";
+                cin >> x;
+                enqueue(x);
+                break;
+            case 2:
+                dequeue();
+                break;
+            case 3:
+                display();
+                break;
+            case 4:
+                break;
+            default:
+                cout << "Invalid choice" << endl;
+        }
+    } while (choice != 4);
+    return 0;
+}`,
+      run: function (v) {
+        var q = [], front = 0, rear = -1, MAX = 5, o = [];
+        opsList(v.ops).forEach(function (op) {
+          var parts = op.split(/\s+/), cmd = parts[0].toLowerCase();
+          o.push('> ' + op);
+          if (cmd === 'enqueue') {
+            var x = parts[1] === undefined ? null : num(parts[1]);
+            if (x === null || x % 1 !== 0) o.push('Invalid value');
+            else if (rear === MAX - 1) o.push('Queue Overflow');
+            else { q[++rear] = x; o.push(x + ' added to queue'); }
+          } else if (cmd === 'dequeue') {
+            o.push(front > rear ? 'Queue Underflow' : q[front++] + ' removed from queue');
+          } else if (cmd === 'display') {
+            o.push(front > rear ? 'Queue is empty' : 'Queue elements: ' + q.slice(front, rear + 1).join(' '));
+          } else {
+            o.push('Invalid choice');
+          }
+        });
+        return o.length ? o.join('\n') : 'No operations given.';
+      }
+    },
+    {
+      name: 'Infix to Postfix Conversion', tag: 'C++', file: 'infix.cpp',
+      inputs: [{ k: 'exp', label: 'Infix expression (no spaces)', type: 'text', wide: true, value: '(A+B)*C-D/E' }],
+      code: `#include <iostream>
+#include <stack>
+#include <string>
+using namespace std;
+
+int prec(char c) {
+    if (c == '^') return 3;
+    if (c == '*' || c == '/') return 2;
+    if (c == '+' || c == '-') return 1;
+    return 0;
+}
+
+int main() {
+    string infix, postfix = "";
+    stack<char> s;
+    cout << "Enter infix expression: ";
+    cin >> infix;
+
+    for (char c : infix) {
+        if (isalnum(c)) {
+            postfix += c;
+        } else if (c == '(') {
+            s.push(c);
+        } else if (c == ')') {
+            while (!s.empty() && s.top() != '(') {
+                postfix += s.top();
+                s.pop();
+            }
+            if (!s.empty())
+                s.pop();
+        } else {
+            while (!s.empty() && (prec(s.top()) > prec(c) ||
+                   (prec(s.top()) == prec(c) && c != '^'))) {
+                postfix += s.top();
+                s.pop();
+            }
+            s.push(c);
+        }
+    }
+
+    while (!s.empty()) {
+        postfix += s.top();
+        s.pop();
+    }
+
+    cout << "Postfix expression: " << postfix << endl;
+    return 0;
+}`,
+      run: function (v) {
+        var infix = v.exp.trim().split(/\s+/)[0] || '';
+        if (!infix) return 'Enter infix expression:\nNo input given.';
+        var out = '', s = [];
+        for (var i = 0; i < infix.length; i++) {
+          var c = infix[i];
+          if (/[A-Za-z0-9]/.test(c)) out += c;
+          else if (c === '(') s.push(c);
+          else if (c === ')') {
+            while (s.length && s[s.length - 1] !== '(') out += s.pop();
+            if (s.length) s.pop();
+          } else {
+            while (s.length && (prec(s[s.length - 1]) > prec(c) || (prec(s[s.length - 1]) === prec(c) && c !== '^'))) out += s.pop();
+            s.push(c);
+          }
+        }
+        while (s.length) out += s.pop();
+        return 'Enter infix expression: ' + infix + '\nPostfix expression: ' + out;
+      }
+    },
+    {
+      name: 'Postfix Expression Evaluation', tag: 'C++', file: 'postfix.cpp',
+      inputs: [{ k: 'exp', label: 'Postfix expression (single digits, + - * /)', type: 'text', wide: true, value: '23*54*+9-' }],
+      code: `#include <iostream>
+#include <stack>
+#include <string>
+using namespace std;
+
+int main() {
+    string exp;
+    stack<int> s;
+    cout << "Enter postfix expression: ";
+    cin >> exp;
+
+    for (char c : exp) {
+        if (isdigit(c)) {
+            s.push(c - '0');
+        } else if (c == '+' || c == '-' || c == '*' || c == '/') {
+            if (s.size() < 2) {
+                cout << "Invalid expression" << endl;
+                return 0;
+            }
+            int b = s.top();
+            s.pop();
+            int a = s.top();
+            s.pop();
+            if (c == '/' && b == 0) {
+                cout << "Division by zero" << endl;
+                return 0;
+            }
+            if (c == '+') s.push(a + b);
+            else if (c == '-') s.push(a - b);
+            else if (c == '*') s.push(a * b);
+            else s.push(a / b);
+        } else {
+            cout << "Invalid character: " << c << endl;
+            return 0;
+        }
+    }
+
+    if (s.size() != 1)
+        cout << "Invalid expression" << endl;
+    else
+        cout << "Result = " << s.top() << endl;
+    return 0;
+}`,
+      run: function (v) {
+        var exp = v.exp.trim().split(/\s+/)[0] || '', head = 'Enter postfix expression: ' + exp + '\n', st = [];
+        for (var i = 0; i < exp.length; i++) {
+          var c = exp[i];
+          if (/[0-9]/.test(c)) st.push(+c);
+          else if ('+-*/'.indexOf(c) !== -1) {
+            if (st.length < 2) return head + 'Invalid expression';
+            var b = st.pop(), a = st.pop();
+            if (c === '/' && b === 0) return head + 'Division by zero';
+            st.push(c === '+' ? a + b : c === '-' ? a - b : c === '*' ? a * b : Math.trunc(a / b));
+          } else return head + 'Invalid character: ' + c;
+        }
+        return head + (st.length !== 1 ? 'Invalid expression' : 'Result = ' + st[0]);
+      }
+    },
+    {
+      name: 'Insert Node in Doubly Linked List', tag: 'C++', file: 'dlist.cpp',
+      inputs: [
+        { k: 'list', label: 'Existing nodes', type: 'text', wide: true, value: '10 20 30', placeholder: 'numbers separated by spaces' },
+        { k: 'val', label: 'Value to insert', type: 'number', value: '25' },
+        { k: 'pos', label: 'Position (1 = first)', type: 'number', value: '3' }
+      ],
+      code: `#include <iostream>
+using namespace std;
+
+struct Node {
+    int data;
+    Node* prev;
+    Node* next;
+};
+
+Node* head = NULL;
+
+void append(int x) {
+    Node* n = new Node{x, NULL, NULL};
+    if (head == NULL) {
+        head = n;
+        return;
+    }
+    Node* t = head;
+    while (t->next != NULL)
+        t = t->next;
+    t->next = n;
+    n->prev = t;
+}
+
+void insertAt(int x, int pos) {
+    if (pos < 1) {
+        cout << "Invalid position" << endl;
+        return;
+    }
+    Node* n = new Node{x, NULL, NULL};
+    if (pos == 1) {
+        n->next = head;
+        if (head != NULL)
+            head->prev = n;
+        head = n;
+        return;
+    }
+    Node* t = head;
+    for (int i = 1; i < pos - 1 && t != NULL; i++)
+        t = t->next;
+    if (t == NULL) {
+        cout << "Invalid position" << endl;
+        delete n;
+        return;
+    }
+    n->next = t->next;
+    n->prev = t;
+    if (t->next != NULL)
+        t->next->prev = n;
+    t->next = n;
+}
+
+void display() {
+    if (head == NULL) {
+        cout << "List is empty" << endl;
+        return;
+    }
+    for (Node* t = head; t != NULL; t = t->next) {
+        cout << t->data;
+        if (t->next != NULL)
+            cout << " <-> ";
+    }
+    cout << endl;
+}
+
+int main() {
+    int n, x, pos;
+    cout << "Enter number of nodes: ";
+    cin >> n;
+    cout << "Enter data: ";
+    for (int i = 0; i < n; i++) {
+        cin >> x;
+        append(x);
+    }
+    cout << "Enter value to insert: ";
+    cin >> x;
+    cout << "Enter position: ";
+    cin >> pos;
+
+    cout << "Before: ";
+    display();
+    insertAt(x, pos);
+    cout << "After : ";
+    display();
+    return 0;
+}`,
+      run: function (v) {
+        var list = v.list.trim() === '' ? [] : ints(v.list, 100), x = num(v.val), pos = num(v.pos);
+        if (!list || x === null || pos === null || x % 1 !== 0 || pos % 1 !== 0) return BADIN;
+        var o = ['Enter number of nodes: ' + list.length, 'Enter data: ' + list.join(' '), 'Enter value to insert: ' + x, 'Enter position: ' + pos, 'Before: ' + showList(list)];
+        if (pos < 1 || pos > list.length + 1) o.push('Invalid position');
+        else list.splice(pos - 1, 0, x);
+        o.push('After : ' + showList(list));
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Bubble Sort', tag: 'C++', file: 'bubble.cpp',
+      inputs: [{ k: 'arr', label: 'Elements', type: 'text', wide: true, value: '64 34 25 12 22 11 90', placeholder: 'numbers separated by spaces' }],
+      code: `#include <iostream>
+using namespace std;
+
+int main() {
+    int arr[50], n;
+    cout << "Enter number of elements: ";
+    cin >> n;
+    cout << "Enter elements: ";
+    for (int i = 0; i < n; i++)
+        cin >> arr[i];
+
+    for (int i = 0; i < n - 1; i++) {
+        bool swapped = false;
+        for (int j = 0; j < n - i - 1; j++) {
+            if (arr[j] > arr[j + 1]) {
+                int temp = arr[j];
+                arr[j] = arr[j + 1];
+                arr[j + 1] = temp;
+                swapped = true;
+            }
+        }
+        cout << "Pass " << i + 1 << ": ";
+        for (int k = 0; k < n; k++)
+            cout << arr[k] << " ";
+        cout << endl;
+        if (!swapped)
+            break;
+    }
+
+    cout << "Sorted array: ";
+    for (int i = 0; i < n; i++)
+        cout << arr[i] << " ";
+    cout << endl;
+    return 0;
+}`,
+      run: function (v) {
+        var a = ints(v.arr, 50);
+        if (!a) return BADIN + ' (at most 50 elements)';
+        var n = a.length, o = ['Enter number of elements: ' + n, 'Enter elements: ' + a.join(' ')];
+        for (var i = 0; i < n - 1; i++) {
+          var swapped = false;
+          for (var j = 0; j < n - i - 1; j++) {
+            if (a[j] > a[j + 1]) { var t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; swapped = true; }
+          }
+          o.push('Pass ' + (i + 1) + ': ' + a.join(' '));
+          if (!swapped) break;
+        }
+        o.push('Sorted array: ' + a.join(' '));
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Binary Tree Insertion and In-order Traversal', tag: 'C++', file: 'bst.cpp',
+      inputs: [{ k: 'vals', label: 'Values to insert', type: 'text', wide: true, value: '50 30 70 20 40 60 80', placeholder: 'numbers separated by spaces' }],
+      code: `#include <iostream>
+using namespace std;
+
+struct Node {
+    int data;
+    Node* left;
+    Node* right;
+};
+
+Node* createNode(int value) {
+    Node* node = new Node;
+    node->data = value;
+    node->left = NULL;
+    node->right = NULL;
+    return node;
+}
+
+Node* insert(Node* root, int value) {
+    if (root == NULL)
+        return createNode(value);
+    if (value < root->data)
+        root->left = insert(root->left, value);
+    else if (value > root->data)
+        root->right = insert(root->right, value);
+    return root;
+}
+
+void inorder(Node* root) {
+    if (root == NULL)
+        return;
+    inorder(root->left);
+    cout << root->data << " ";
+    inorder(root->right);
+}
+
+int main() {
+    Node* root = NULL;
+    int n, value;
+    cout << "Enter number of nodes: ";
+    cin >> n;
+    cout << "Enter values: ";
+    for (int i = 0; i < n; i++) {
+        cin >> value;
+        root = insert(root, value);
+    }
+    cout << "In-order traversal: ";
+    inorder(root);
+    cout << endl;
+    return 0;
+}`,
+      run: function (v) {
+        var a = ints(v.vals, 50);
+        if (!a) return BADIN + ' (at most 50 values)';
+        var root = null;
+        a.forEach(function (x) {
+          var node = { d: x, l: null, r: null };
+          if (!root) { root = node; return; }
+          var t = root;
+          for (;;) {
+            if (x < t.d) { if (!t.l) { t.l = node; return; } t = t.l; }
+            else if (x > t.d) { if (!t.r) { t.r = node; return; } t = t.r; }
+            else return;
+          }
+        });
+        var res = [];
+        (function walk(t) { if (!t) return; walk(t.l); res.push(t.d); walk(t.r); })(root);
+        return ['Enter number of nodes: ' + a.length, 'Enter values: ' + a.join(' '), 'In-order traversal: ' + res.join(' ')].join('\n');
+      }
+    }
+  ];
+
+  var f2 = function (n) { return n.toFixed(2); };
+  var isInt = function (s) { var t = String(s).trim(); return /^[+-]?\d+$/.test(t) && Math.abs(+t) <= 2147483647; };
+  var jd = function (n) { return Number.isInteger(n) ? n.toFixed(1) : String(n); };
+  var tok = function (s) { return String(s).trim().split(/\s+/)[0] || ''; };
+  var INTERR = 'Exception in thread "main" java.util.InputMismatchException';
+  var NOELEM = 'Exception in thread "main" java.util.NoSuchElementException';
+  var allNum = function (v, keys) { return keys.every(function (k) { return num(v[k]) !== null; }); };
+
+  var javaPrograms = [
+    {
+      name: 'Class and Constructor', tag: 'Java', file: 'ClassDemo.java',
+      inputs: [
+        { k: 'id', label: 'ID', type: 'number', value: '101' },
+        { k: 'name', label: 'Name', type: 'text', value: 'Arun' },
+        { k: 'marks', label: 'Marks', type: 'number', value: '82.5' }
+      ],
+      code: `import java.util.Scanner;
+
+class Student {
+    int id;
+    String name;
+    double marks;
+
+    Student(int id, String name, double marks) {
+        this.id = id;
+        this.name = name;
+        this.marks = marks;
+        System.out.println("Constructor called");
+    }
+
+    void display() {
+        System.out.println("ID    : " + id);
+        System.out.println("Name  : " + name);
+        System.out.println("Marks : " + marks);
+    }
+}
+
+public class ClassDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter id: ");
+        int id = sc.nextInt();
+        System.out.print("Enter name: ");
+        String name = sc.next();
+        System.out.print("Enter marks: ");
+        double marks = sc.nextDouble();
+
+        Student s = new Student(id, name, marks);
+        s.display();
+    }
+}`,
+      run: function (v) {
+        if (!isInt(v.id)) return 'Enter id: ' + v.id + '\n' + INTERR;
+        var o = ['Enter id: ' + (+v.id)], nm = tok(v.name);
+        if (!nm) return o.concat('Enter name: ', NOELEM).join('\n');
+        o.push('Enter name: ' + nm);
+        var m = num(v.marks);
+        if (m === null) return o.concat('Enter marks: ' + v.marks, INTERR).join('\n');
+        return o.concat('Enter marks: ' + m, 'Constructor called', 'ID    : ' + (+v.id), 'Name  : ' + nm, 'Marks : ' + jd(m)).join('\n');
+      }
+    },
+    {
+      name: 'Prime Numbers', tag: 'Java', file: 'PrimeNumbers.java',
+      inputs: [{ k: 'limit', label: 'Limit', type: 'number', value: '50' }],
+      code: `import java.util.Scanner;
+
+public class PrimeNumbers {
+    static boolean isPrime(int n) {
+        if (n < 2)
+            return false;
+        for (int i = 2; i * i <= n; i++) {
+            if (n % i == 0)
+                return false;
+        }
+        return true;
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter the limit: ");
+        int limit = sc.nextInt();
+
+        System.out.println("Prime numbers up to " + limit + ":");
+        int count = 0;
+        for (int i = 2; i <= limit; i++) {
+            if (isPrime(i)) {
+                System.out.print(i + " ");
+                count++;
+            }
+        }
+        System.out.println();
+        System.out.println("Total primes = " + count);
+    }
+}`,
+      run: function (v) {
+        var o = ['Enter the limit: ' + v.limit];
+        if (!isInt(v.limit)) return o.concat(INTERR).join('\n');
+        var n = +v.limit;
+        if (n > 100000) return o.concat('Use a limit up to 100000 in this demo.').join('\n');
+        var p = [];
+        for (var i = 2; i <= n; i++) {
+          var ok = true;
+          for (var j = 2; j * j <= i; j++) { if (i % j === 0) { ok = false; break; } }
+          if (ok) p.push(i);
+        }
+        return o.concat('Prime numbers up to ' + n + ':', p.join(' '), 'Total primes = ' + p.length).join('\n');
+      }
+    },
+    {
+      name: 'String Operations', tag: 'Java', file: 'StringDemo.java',
+      inputs: [{ k: 's', label: 'String', type: 'text', wide: true, value: 'Java Programming' }],
+      code: `import java.util.Scanner;
+
+public class StringDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter a string: ");
+        String s = sc.nextLine();
+        String rev = new StringBuilder(s).reverse().toString();
+
+        System.out.println("Length         : " + s.length());
+        System.out.println("Upper case     : " + s.toUpperCase());
+        System.out.println("Lower case     : " + s.toLowerCase());
+        System.out.println("Reverse        : " + rev);
+        System.out.println("Index of 'a'   : " + s.indexOf('a'));
+        System.out.println("Replace a by @ : " + s.replace('a', '@'));
+        System.out.println("Trimmed        : [" + s.trim() + "]");
+        System.out.println("Palindrome     : " + s.equalsIgnoreCase(rev));
+    }
+}`,
+      run: function (v) {
+        var s = v.s, rev = s.split('').reverse().join('');
+        return ['Enter a string: ' + s, 'Length         : ' + s.length, 'Upper case     : ' + s.toUpperCase(), 'Lower case     : ' + s.toLowerCase(),
+          'Reverse        : ' + rev, "Index of 'a'   : " + s.indexOf('a'), 'Replace a by @ : ' + s.split('a').join('@'),
+          'Trimmed        : [' + s.trim() + ']', 'Palindrome     : ' + (s.toLowerCase() === rev.toLowerCase())].join('\n');
+      }
+    },
+    {
+      name: 'Vector', tag: 'Java', file: 'VectorDemo.java',
+      inputs: [
+        { k: 'arr', label: 'Elements', type: 'text', wide: true, value: '10 20 30 40', placeholder: 'numbers separated by spaces' },
+        { k: 'add', label: 'Element to add', type: 'number', value: '50' },
+        { k: 'rem', label: 'Element to remove', type: 'number', value: '20' }
+      ],
+      code: `import java.util.Scanner;
+import java.util.Vector;
+
+public class VectorDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        Vector<Integer> v = new Vector<Integer>();
+
+        System.out.print("Enter number of elements: ");
+        int n = sc.nextInt();
+        System.out.print("Enter elements: ");
+        for (int i = 0; i < n; i++)
+            v.add(sc.nextInt());
+        System.out.println("Vector       : " + v);
+        System.out.println("Size         : " + v.size());
+
+        System.out.print("Enter element to add at the end: ");
+        v.addElement(sc.nextInt());
+        System.out.println("After add    : " + v);
+
+        System.out.print("Enter element to remove: ");
+        Integer r = sc.nextInt();
+        if (v.remove(r))
+            System.out.println("Removed " + r);
+        else
+            System.out.println("Element not found");
+        System.out.println("After remove : " + v);
+
+        if (!v.isEmpty()) {
+            System.out.println("First element: " + v.firstElement());
+            System.out.println("Last element : " + v.lastElement());
+        } else {
+            System.out.println("Vector is empty");
+        }
+    }
+}`,
+      run: function (v) {
+        var list = v.arr.trim() === '' ? [] : ints(v.arr, 50);
+        if (!list || !isInt(v.add) || !isInt(v.rem)) return INTERR;
+        var add = +v.add, rem = +v.rem;
+        var o = ['Enter number of elements: ' + list.length, 'Enter elements: ' + list.join(' '),
+          'Vector       : [' + list.join(', ') + ']', 'Size         : ' + list.length, 'Enter element to add at the end: ' + add];
+        list.push(add);
+        o.push('After add    : [' + list.join(', ') + ']', 'Enter element to remove: ' + rem);
+        var ix = list.indexOf(rem);
+        if (ix !== -1) { list.splice(ix, 1); o.push('Removed ' + rem); } else o.push('Element not found');
+        o.push('After remove : [' + list.join(', ') + ']');
+        if (list.length) o.push('First element: ' + list[0], 'Last element : ' + list[list.length - 1]);
+        else o.push('Vector is empty');
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Interface', tag: 'Java', file: 'InterfaceDemo.java',
+      inputs: [
+        { k: 'r', label: 'Circle radius', type: 'number', value: '5' },
+        { k: 'l', label: 'Rectangle length', type: 'number', value: '8' },
+        { k: 'w', label: 'Rectangle width', type: 'number', value: '3' }
+      ],
+      code: `import java.util.Scanner;
+
+interface Shape {
+    double area();
+}
+
+class Circle implements Shape {
+    double r;
+
+    Circle(double r) {
+        this.r = r;
+    }
+
+    public double area() {
+        return Math.PI * r * r;
+    }
+}
+
+class Rectangle implements Shape {
+    double l, w;
+
+    Rectangle(double l, double w) {
+        this.l = l;
+        this.w = w;
+    }
+
+    public double area() {
+        return l * w;
+    }
+}
+
+public class InterfaceDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter radius of circle: ");
+        double r = sc.nextDouble();
+        System.out.print("Enter length of rectangle: ");
+        double l = sc.nextDouble();
+        System.out.print("Enter width of rectangle: ");
+        double w = sc.nextDouble();
+
+        Shape s1 = new Circle(r);
+        Shape s2 = new Rectangle(l, w);
+        System.out.printf("Area of circle    = %.2f%n", s1.area());
+        System.out.printf("Area of rectangle = %.2f%n", s2.area());
+    }
+}`,
+      run: function (v) {
+        if (!allNum(v, ['r', 'l', 'w'])) return INTERR;
+        var r = num(v.r), l = num(v.l), w = num(v.w);
+        return ['Enter radius of circle: ' + r, 'Enter length of rectangle: ' + l, 'Enter width of rectangle: ' + w,
+          'Area of circle    = ' + f2(Math.PI * r * r), 'Area of rectangle = ' + f2(l * w)].join('\n');
+      }
+    },
+    {
+      name: 'Constructor Overloading', tag: 'Java', file: 'BoxDemo.java',
+      inputs: [
+        { k: 'l', label: 'Length', type: 'number', value: '2' },
+        { k: 'w', label: 'Width', type: 'number', value: '3' },
+        { k: 'h', label: 'Height', type: 'number', value: '4' }
+      ],
+      code: `import java.util.Scanner;
+
+class Box {
+    double length, width, height;
+
+    Box() {
+        length = width = height = 1;
+        System.out.println("Default constructor called");
+    }
+
+    Box(double side) {
+        length = width = height = side;
+        System.out.println("Constructor with 1 argument called");
+    }
+
+    Box(double l, double w, double h) {
+        length = l;
+        width = w;
+        height = h;
+        System.out.println("Constructor with 3 arguments called");
+    }
+
+    double volume() {
+        return length * width * height;
+    }
+}
+
+public class BoxDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter length: ");
+        double l = sc.nextDouble();
+        System.out.print("Enter width: ");
+        double w = sc.nextDouble();
+        System.out.print("Enter height: ");
+        double h = sc.nextDouble();
+
+        Box b1 = new Box();
+        Box b2 = new Box(l);
+        Box b3 = new Box(l, w, h);
+
+        System.out.printf("Volume of b1 = %.2f%n", b1.volume());
+        System.out.printf("Volume of b2 = %.2f%n", b2.volume());
+        System.out.printf("Volume of b3 = %.2f%n", b3.volume());
+    }
+}`,
+      run: function (v) {
+        if (!allNum(v, ['l', 'w', 'h'])) return INTERR;
+        var l = num(v.l), w = num(v.w), h = num(v.h);
+        return ['Enter length: ' + l, 'Enter width: ' + w, 'Enter height: ' + h,
+          'Default constructor called', 'Constructor with 1 argument called', 'Constructor with 3 arguments called',
+          'Volume of b1 = ' + f2(1), 'Volume of b2 = ' + f2(l * l * l), 'Volume of b3 = ' + f2(l * w * h)].join('\n');
+      }
+    },
+    {
+      name: 'Multilevel Inheritance', tag: 'Java', file: 'MultilevelDemo.java',
+      inputs: [
+        { k: 'name', label: 'Name', type: 'text', value: 'Divya' },
+        { k: 'id', label: 'Employee ID', type: 'number', value: '501' },
+        { k: 'sal', label: 'Salary', type: 'number', value: '50000' },
+        { k: 'bonus', label: 'Bonus', type: 'number', value: '5000' }
+      ],
+      code: `import java.util.Scanner;
+
+class Person {
+    String name;
+
+    void setName(String n) {
+        name = n;
+    }
+
+    void showPerson() {
+        System.out.println("Name       : " + name);
+    }
+}
+
+class Employee extends Person {
+    int empId;
+    double salary;
+
+    void setEmployee(int id, double sal) {
+        empId = id;
+        salary = sal;
+    }
+
+    void showEmployee() {
+        showPerson();
+        System.out.println("Employee ID: " + empId);
+        System.out.printf("Salary     : %.2f%n", salary);
+    }
+}
+
+class Manager extends Employee {
+    double bonus;
+
+    void setBonus(double b) {
+        bonus = b;
+    }
+
+    void showManager() {
+        showEmployee();
+        System.out.printf("Bonus      : %.2f%n", bonus);
+        System.out.printf("Total pay  : %.2f%n", salary + bonus);
+    }
+}
+
+public class MultilevelDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter name: ");
+        String name = sc.next();
+        System.out.print("Enter employee id: ");
+        int id = sc.nextInt();
+        System.out.print("Enter salary: ");
+        double sal = sc.nextDouble();
+        System.out.print("Enter bonus: ");
+        double bonus = sc.nextDouble();
+
+        Manager m = new Manager();
+        m.setName(name);
+        m.setEmployee(id, sal);
+        m.setBonus(bonus);
+        m.showManager();
+    }
+}`,
+      run: function (v) {
+        var nm = tok(v.name);
+        if (!nm) return 'Enter name: \n' + NOELEM;
+        if (!isInt(v.id) || !allNum(v, ['sal', 'bonus'])) return INTERR;
+        var s = num(v.sal), b = num(v.bonus);
+        return ['Enter name: ' + nm, 'Enter employee id: ' + (+v.id), 'Enter salary: ' + s, 'Enter bonus: ' + b, '',
+          'Name       : ' + nm, 'Employee ID: ' + (+v.id), 'Salary     : ' + f2(s), 'Bonus      : ' + f2(b), 'Total pay  : ' + f2(s + b)].join('\n');
+      }
+    },
+    {
+      name: 'Method Overriding', tag: 'Java', file: 'OverrideDemo.java',
+      inputs: [
+        { k: 'p', label: 'Principal amount', type: 'number', value: '10000' },
+        { k: 't', label: 'Years', type: 'number', value: '2' }
+      ],
+      code: `import java.util.Scanner;
+
+class Bank {
+    double getRate() {
+        return 5.0;
+    }
+}
+
+class SBI extends Bank {
+    @Override
+    double getRate() {
+        return 6.5;
+    }
+}
+
+class ICICI extends Bank {
+    @Override
+    double getRate() {
+        return 7.0;
+    }
+}
+
+public class OverrideDemo {
+    static void show(String name, Bank b, double p, double t) {
+        double rate = b.getRate();
+        double interest = p * rate * t / 100;
+        System.out.printf("%-6s rate = %.1f%%  interest = %.2f%n", name, rate, interest);
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter principal: ");
+        double p = sc.nextDouble();
+        System.out.print("Enter years: ");
+        double t = sc.nextDouble();
+
+        show("Bank", new Bank(), p, t);
+        show("SBI", new SBI(), p, t);
+        show("ICICI", new ICICI(), p, t);
+    }
+}`,
+      run: function (v) {
+        if (!allNum(v, ['p', 't'])) return INTERR;
+        var p = num(v.p), t = num(v.t);
+        var line = function (n, r) { return pad(n, 6) + ' rate = ' + r.toFixed(1) + '%  interest = ' + f2(p * r * t / 100); };
+        return ['Enter principal: ' + p, 'Enter years: ' + t, line('Bank', 5), line('SBI', 6.5), line('ICICI', 7)].join('\n');
+      }
+    },
+    {
+      name: 'Packages', tag: 'Java', file: 'PackageDemo.java',
+      inputs: [
+        { k: 'a', label: 'First number', type: 'number', value: '12' },
+        { k: 'b', label: 'Second number', type: 'number', value: '4' }
+      ],
+      code: `// ---------- File 1: mypack/Calculator.java ----------
+package mypack;
+
+public class Calculator {
+    public int add(int a, int b) {
+        return a + b;
+    }
+
+    public int subtract(int a, int b) {
+        return a - b;
+    }
+
+    public int multiply(int a, int b) {
+        return a * b;
+    }
+
+    public double divide(int a, int b) {
+        return (double) a / b;
+    }
+}
+
+// ---------- File 2: PackageDemo.java ----------
+// Compile: javac -d . mypack/Calculator.java
+//          javac PackageDemo.java
+// Run    : java PackageDemo
+import java.util.Scanner;
+import mypack.Calculator;
+
+public class PackageDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter first number: ");
+        int a = sc.nextInt();
+        System.out.print("Enter second number: ");
+        int b = sc.nextInt();
+
+        Calculator c = new Calculator();
+        System.out.println("Sum        = " + c.add(a, b));
+        System.out.println("Difference = " + c.subtract(a, b));
+        System.out.println("Product    = " + c.multiply(a, b));
+        if (b == 0)
+            System.out.println("Cannot divide by zero");
+        else
+            System.out.printf("Quotient   = %.2f%n", c.divide(a, b));
+    }
+}`,
+      run: function (v) {
+        if (!isInt(v.a) || !isInt(v.b)) return INTERR;
+        var a = +v.a, b = +v.b;
+        var o = ['Enter first number: ' + a, 'Enter second number: ' + b, 'Sum        = ' + ((a + b) | 0), 'Difference = ' + ((a - b) | 0), 'Product    = ' + Math.imul(a, b)];
+        o.push(b === 0 ? 'Cannot divide by zero' : 'Quotient   = ' + f2(a / b));
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Multithreading', tag: 'Java', file: 'ThreadDemo.java',
+      inputs: [{ k: 'n', label: 'Count for each thread (1 to 10)', type: 'number', value: '3' }],
+      code: `import java.util.Scanner;
+
+class MyThread extends Thread {
+    String name;
+    int count;
+
+    MyThread(String name, int count) {
+        this.name = name;
+        this.count = count;
+    }
+
+    public void run() {
+        for (int i = 1; i <= count; i++) {
+            System.out.println(name + " : " + i);
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                System.out.println(e);
+            }
+        }
+        System.out.println(name + " finished");
+    }
+}
+
+public class ThreadDemo {
+    public static void main(String[] args) throws InterruptedException {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter count: ");
+        int n = sc.nextInt();
+
+        MyThread t1 = new MyThread("Thread-1", n);
+        MyThread t2 = new MyThread("Thread-2", n);
+        t1.start();
+        t2.start();
+
+        t1.join();
+        t2.join();
+        System.out.println("Main thread finished");
+    }
+}`,
+      run: function (v) {
+        if (!isInt(v.n)) return 'Enter count: ' + v.n + '\n' + INTERR;
+        var n = +v.n, o = ['Enter count: ' + n];
+        if (n > 10) return o.concat('Use a count up to 10 in this demo.').join('\n');
+        for (var i = 1; i <= n; i++) { o.push('Thread-1 : ' + i); o.push('Thread-2 : ' + i); }
+        o.push('Thread-1 finished', 'Thread-2 finished', 'Main thread finished', '', '(The order of the two threads can change on every run.)');
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'File I/O Operations', tag: 'Java', file: 'FileDemo.java',
+      inputs: [
+        { k: 'file', label: 'File name', type: 'text', value: 'student.txt' },
+        { k: 'text', label: 'Text to write', type: 'text', wide: true, value: 'Java file handling is easy.' }
+      ],
+      code: `import java.io.*;
+import java.util.Scanner;
+
+public class FileDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter file name: ");
+        String fileName = sc.nextLine();
+        System.out.print("Enter text to write: ");
+        String text = sc.nextLine();
+
+        try {
+            FileWriter fw = new FileWriter(fileName);
+            fw.write(text);
+            fw.close();
+            System.out.println("Data written to " + fileName);
+
+            BufferedReader br = new BufferedReader(new FileReader(fileName));
+            String line;
+            int chars = 0;
+            System.out.println("Reading from file:");
+            while ((line = br.readLine()) != null) {
+                System.out.println(line);
+                chars += line.length();
+            }
+            br.close();
+            System.out.println("Characters read: " + chars);
+
+            File f = new File(fileName);
+            System.out.println("File size: " + f.length() + " bytes");
+        } catch (IOException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+}`,
+      run: function (v) {
+        var o = ['Enter file name: ' + v.file, 'Enter text to write: ' + v.text];
+        if (v.file === '') return o.concat('Error:  (No such file or directory)').join('\n');
+        o.push('Data written to ' + v.file, 'Reading from file:');
+        if (v.text !== '') o.push(v.text);
+        o.push('Characters read: ' + v.text.length, 'File size: ' + new TextEncoder().encode(v.text).length + ' bytes');
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Exception Handling', tag: 'Java', file: 'ExceptionDemo.java',
+      inputs: [
+        { k: 'a', label: 'First number', type: 'text', value: '10' },
+        { k: 'b', label: 'Second number', type: 'text', value: '0' },
+        { k: 'i', label: 'Array index (0 to 2)', type: 'text', value: '5' }
+      ],
+      code: `import java.util.Scanner;
+
+public class ExceptionDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter first number: ");
+        String s1 = sc.nextLine();
+        System.out.print("Enter second number: ");
+        String s2 = sc.nextLine();
+        System.out.print("Enter array index (0 to 2): ");
+        String s3 = sc.nextLine();
+
+        try {
+            int a = Integer.parseInt(s1);
+            int b = Integer.parseInt(s2);
+            System.out.println("Result = " + (a / b));
+        } catch (NumberFormatException e) {
+            System.out.println("NumberFormatException: " + e.getMessage());
+        } catch (ArithmeticException e) {
+            System.out.println("ArithmeticException: " + e.getMessage());
+        } finally {
+            System.out.println("Division block finished");
+        }
+
+        int[] arr = {10, 20, 30};
+        try {
+            int index = Integer.parseInt(s3);
+            System.out.println("arr[" + index + "] = " + arr[index]);
+        } catch (NumberFormatException e) {
+            System.out.println("NumberFormatException: " + e.getMessage());
+        } catch (ArrayIndexOutOfBoundsException e) {
+            System.out.println("ArrayIndexOutOfBoundsException: " + e.getMessage());
+        } finally {
+            System.out.println("Array block finished");
+        }
+    }
+}`,
+      run: function (v) {
+        var pi = function (s) { return /^[+-]?\d+$/.test(s) && Math.abs(+s) <= 2147483647; };
+        var arr = [10, 20, 30];
+        var o = ['Enter first number: ' + v.a, 'Enter second number: ' + v.b, 'Enter array index (0 to 2): ' + v.i];
+        if (!pi(v.a)) o.push('NumberFormatException: For input string: "' + v.a + '"');
+        else if (!pi(v.b)) o.push('NumberFormatException: For input string: "' + v.b + '"');
+        else if (+v.b === 0) o.push('ArithmeticException: / by zero');
+        else o.push('Result = ' + Math.trunc(+v.a / +v.b));
+        o.push('Division block finished');
+        if (!pi(v.i)) o.push('NumberFormatException: For input string: "' + v.i + '"');
+        else {
+          var ix = +v.i;
+          if (ix < 0 || ix >= arr.length) o.push('ArrayIndexOutOfBoundsException: Index ' + ix + ' out of bounds for length 3');
+          else o.push('arr[' + ix + '] = ' + arr[ix]);
+        }
+        o.push('Array block finished');
+        return o.join('\n');
+      }
+    },
+    {
+      name: 'Applet Mouse Events', tag: 'Java Applet', file: 'MouseApplet.java',
+      inputs: [
+        { k: 'ev', label: 'Mouse event', type: 'select', value: 'Clicked', options: [['Clicked', 'Clicked'], ['Pressed', 'Pressed'], ['Released', 'Released'], ['Entered', 'Entered'], ['Exited', 'Exited'], ['Dragged', 'Dragged'], ['Moved', 'Moved']] },
+        { k: 'x', label: 'X position', type: 'number', value: '120' },
+        { k: 'y', label: 'Y position', type: 'number', value: '80' }
+      ],
+      code: `// Applets are deprecated, but they are still part of many lab syllabi.
+// Run with: appletviewer MouseApplet.java
+import java.applet.Applet;
+import java.awt.*;
+import java.awt.event.*;
+
+/* <applet code="MouseApplet" width="400" height="300"></applet> */
+public class MouseApplet extends Applet implements MouseListener, MouseMotionListener {
+    String msg = "Use the mouse inside the applet";
+    int x = 20, y = 40;
+
+    public void init() {
+        addMouseListener(this);
+        addMouseMotionListener(this);
+    }
+
+    void show(MouseEvent e, String text) {
+        x = e.getX();
+        y = e.getY();
+        msg = text + " at (" + x + ", " + y + ")";
+        showStatus(msg);
+        repaint();
+    }
+
+    public void mouseClicked(MouseEvent e)  { show(e, "Mouse Clicked"); }
+    public void mousePressed(MouseEvent e)  { show(e, "Mouse Pressed"); }
+    public void mouseReleased(MouseEvent e) { show(e, "Mouse Released"); }
+    public void mouseEntered(MouseEvent e)  { show(e, "Mouse Entered"); }
+    public void mouseExited(MouseEvent e)   { show(e, "Mouse Exited"); }
+    public void mouseDragged(MouseEvent e)  { show(e, "Mouse Dragged"); }
+    public void mouseMoved(MouseEvent e)    { show(e, "Mouse Moved"); }
+
+    public void paint(Graphics g) {
+        g.drawString(msg, 20, 20);
+        g.fillOval(x - 4, y - 4, 8, 8);
+    }
+}`,
+      run: function (v) {
+        if (!isInt(v.x) || !isInt(v.y)) return 'Enter whole numbers for X and Y.';
+        var t = 'Mouse ' + v.ev + ' at (' + (+v.x) + ', ' + (+v.y) + ')';
+        return ['Applet window (400 x 300)', '', 'Status bar  : ' + t, 'drawString  : ' + t, 'fillOval    : dot drawn at (' + (+v.x) + ', ' + (+v.y) + ')'].join('\n');
+      }
+    },
+    {
+      name: 'Applet Student Details', tag: 'Java Applet', file: 'StudentApplet.java',
+      inputs: [
+        { k: 'name', label: 'Name', type: 'text', value: 'Meena' },
+        { k: 'roll', label: 'Roll number', type: 'text', value: '204' },
+        { k: 'course', label: 'Course', type: 'text', value: 'MCA' },
+        { k: 'marks', label: 'Marks', type: 'text', value: '88' }
+      ],
+      code: `// Run with: appletviewer StudentApplet.java
+import java.applet.Applet;
+import java.awt.*;
+import java.awt.event.*;
+
+/* <applet code="StudentApplet" width="400" height="300"></applet> */
+public class StudentApplet extends Applet implements ActionListener {
+    Label l1, l2, l3, l4;
+    TextField t1, t2, t3, t4;
+    Button show;
+    String[] lines = new String[0];
+
+    public void init() {
+        l1 = new Label("Name");
+        t1 = new TextField(15);
+        l2 = new Label("Roll No");
+        t2 = new TextField(15);
+        l3 = new Label("Course");
+        t3 = new TextField(15);
+        l4 = new Label("Marks");
+        t4 = new TextField(15);
+        show = new Button("Show");
+
+        add(l1); add(t1);
+        add(l2); add(t2);
+        add(l3); add(t3);
+        add(l4); add(t4);
+        add(show);
+        show.addActionListener(this);
+    }
+
+    public void actionPerformed(ActionEvent e) {
+        try {
+            double marks = Double.parseDouble(t4.getText());
+            lines = new String[] {
+                "--- Student Details ---",
+                "Name   : " + t1.getText(),
+                "Roll No: " + t2.getText(),
+                "Course : " + t3.getText(),
+                "Marks  : " + marks,
+                "Result : " + (marks >= 40 ? "Pass" : "Fail")
+            };
+        } catch (NumberFormatException ex) {
+            lines = new String[] { "Enter valid marks" };
+        }
+        repaint();
+    }
+
+    public void paint(Graphics g) {
+        for (int i = 0; i < lines.length; i++)
+            g.drawString(lines[i], 20, 160 + i * 18);
+    }
+}`,
+      run: function (v) {
+        var o = ['Applet window (400 x 300), click Show:', ''];
+        var m = num(v.marks);
+        if (m === null) return o.concat('Enter valid marks').join('\n');
+        return o.concat('--- Student Details ---', 'Name   : ' + v.name, 'Roll No: ' + v.roll, 'Course : ' + v.course, 'Marks  : ' + jd(m), 'Result : ' + (m >= 40 ? 'Pass' : 'Fail')).join('\n');
+      }
+    },
+    {
+      name: 'Localhost IP Address', tag: 'Java', file: 'LocalhostDemo.java',
+      inputs: [{ k: 'host', label: 'Host name or IP address', type: 'text', value: 'localhost' }],
+      code: `import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.Scanner;
+
+public class LocalhostDemo {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        System.out.print("Enter host name or IP address: ");
+        String host = sc.nextLine();
+
+        try {
+            InetAddress addr = InetAddress.getByName(host);
+            System.out.println("Address      : " + addr);
+            System.out.println("Host name    : " + addr.getHostName());
+            System.out.println("IP address   : " + addr.getHostAddress());
+            System.out.println("Is loopback  : " + addr.isLoopbackAddress());
+
+            InetAddress lb = InetAddress.getLoopbackAddress();
+            System.out.println("Loopback     : " + lb);
+        } catch (UnknownHostException e) {
+            System.out.println("UnknownHostException: " + e.getMessage());
+        }
+    }
+}`,
+      run: function (v) {
+        var h = v.host.trim(), o = ['Enter host name or IP address: ' + v.host];
+        var lb = 'Loopback     : localhost/127.0.0.1';
+        if (h.toLowerCase() === 'localhost' || h === '') {
+          return o.concat('Address      : localhost/127.0.0.1', 'Host name    : localhost', 'IP address   : 127.0.0.1', 'Is loopback  : true', lb).join('\n');
+        }
+        var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+        if (m && m.slice(1).every(function (p) { return +p <= 255; })) {
+          var loop = +m[1] === 127;
+          return o.concat('Address      : ' + (loop && h === '127.0.0.1' ? 'localhost/' : '/') + h,
+            'Host name    : ' + (h === '127.0.0.1' ? 'localhost' : h), 'IP address   : ' + h, 'Is loopback  : ' + loop, lb).join('\n');
+        }
+        return o.concat('This demo can only resolve "localhost" and IP addresses, because looking up other names needs a network.').join('\n');
+      }
+    }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var netBtn = $('netBtn'), menu = $('menu'), grid = $('grid'), stack = $('stack');
+  var codeEl = $('code'), gutter = $('gutter'), out = $('out'), status = $('status');
+  var runBtn = $('runBtn'), copyBtn = $('copyBtn');
+  var current = null, runTimer = null, copyTimer = null;
+
+  var KW = 'Public|Private|Protected|Class|Module|Sub|Function|End|If|Then|Else|ElseIf|For|Each|Next|To|Dim|As|New|Imports|Handles|Inherits|Partial|Me|MyBase|Integer|Long|Double|String|Object|Boolean|True|False|And|AndAlso|Or|Not|Return|While|Loop|Select|Case|Nothing|Math|Console|MessageBox|DialogResult';
+  var re = new RegExp("(<!--[\\s\\S]*?-->|'[^\\n]*)|(\"(?:[^\"\\n]|\"\")*\")|\\b(" + KW + ")\\b|\\b(\\d+(?:\\.\\d+)?)\\b", 'gi');
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  var CKW = 'using|namespace|int|float|double|char|bool|void|string|class|struct|public|private|protected|return|if|else|for|while|do|switch|case|default|break|continue|new|delete|const|true|false|NULL|nullptr|cout|cin|endl|stack|ifstream|getline|this|static|long|short|unsigned';
+  var cppRe = new RegExp(/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#\s*(?:include|define)[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)')|\b(__KW__)\b|\b(\d+(?:\.\d+)?)\b/.source.replace('__KW__', CKW), 'g');
+  var JKW = 'abstract|boolean|break|case|catch|char|class|continue|default|do|double|else|extends|final|finally|float|for|if|implements|import|instanceof|int|interface|long|new|package|private|protected|public|return|short|static|super|switch|synchronized|this|throw|throws|try|void|while|true|false|null|String|Integer|Double|System|Scanner|Math|Thread|Vector|InetAddress';
+  var javaRe = new RegExp(/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)')|(@\w+|\b(?:__KW__)\b)|\b(\d+(?:\.\d+)?)\b/.source.replace('__KW__', JKW), 'g');
+  function highlight(src, kind) {
+    var isCpp = kind === 'cpp';
+    var rx = isCpp ? cppRe : kind === 'java' ? javaRe : re, html = '', last = 0, m;
+    rx.lastIndex = 0;
+    while ((m = rx.exec(src)) !== null) {
+      html += esc(src.slice(last, m.index));
+      var cls = isCpp ? (m[1] ? 'c' : m[2] ? 'k' : m[3] ? 's' : m[4] ? 'k' : 'n') : (m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : 'n');
+      html += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+      last = m.index + m[0].length;
+    }
+    return html + esc(src.slice(last));
+  }
+
+  var cppBtn = $('cppBtn'), javaBtn = $('javaBtn');
+  var LANGS = {
+    net: { title: 'VB.NET programs', items: vbPrograms, btn: netBtn },
+    cpp: { title: 'C++ programs', items: cppPrograms, btn: cppBtn },
+    java: { title: 'Java programs', items: javaPrograms, btn: javaBtn }
+  };
+  var programs = vbPrograms, lang = 'net';
+
+  function buildMenu() {
+    grid.innerHTML = '';
+    programs.forEach(function (p, i) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'prog';
+      b.innerHTML = '<span class="nm">' + esc(p.name) + '</span><span class="tg">' + esc(p.tag) + '</span>';
+      b.addEventListener('click', function () { select(i); });
+      li.appendChild(b);
+      grid.appendChild(li);
+    });
+    $('count').textContent = programs.length + ' programs';
+    $('menuTitle').textContent = LANGS[lang].title;
+  }
+
+  function toggleLang(key) {
+    var L = LANGS[key];
+    if (!menu.hidden && lang === key) {
+      menu.hidden = true;
+      L.btn.setAttribute('aria-expanded', 'false');
+      $('hint').textContent = 'Click .NET, C++ or Java to open a program list.';
+      return;
+    }
+    lang = key;
+    programs = L.items;
+    current = null;
+    clearTimeout(runTimer);
+    stack.hidden = true;
+    buildMenu();
+    menu.hidden = false;
+    Object.keys(LANGS).forEach(function (k) { LANGS[k].btn.setAttribute('aria-expanded', String(k === key)); });
+    $('hint').textContent = 'Pick a program to see its code.';
+  }
+  netBtn.addEventListener('click', function () { toggleLang('net'); });
+  cppBtn.addEventListener('click', function () { toggleLang('cpp'); });
+  javaBtn.addEventListener('click', function () { toggleLang('java'); });
+
+  function renderFields() {
+    var box = $('fields');
+    box.innerHTML = '';
+    var list = current.inputs || [];
+    $('inPanel').hidden = list.length === 0;
+    list.forEach(function (f) {
+      var wrap = document.createElement('div');
+      wrap.className = 'field';
+      var lab = document.createElement('label');
+      lab.htmlFor = 'in-' + f.k;
+      lab.textContent = f.label;
+      var el;
+      if (f.type === 'select') {
+        el = document.createElement('select');
+        f.options.forEach(function (o) {
+          var op = document.createElement('option');
+          op.value = o[0];
+          op.textContent = o[1];
+          el.appendChild(op);
+        });
+      } else if (f.type === 'textarea') {
+        el = document.createElement('textarea');
+        el.rows = 5;
+        el.spellcheck = false;
+      } else {
+        el = document.createElement('input');
+        el.type = f.type || 'text';
+        if (f.type === 'number') el.step = 'any';
+        el.autocomplete = 'off';
+      }
+      if (f.wide) wrap.className += ' wide';
+      if (f.placeholder) el.placeholder = f.placeholder;
+      el.id = 'in-' + f.k;
+      el.value = typeof f.value === 'function' ? f.value() : (f.value || '');
+      if (f.type !== 'textarea') el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') runBtn.click(); });
+      wrap.appendChild(lab);
+      wrap.appendChild(el);
+      box.appendChild(wrap);
+    });
+  }
+  function readFields() {
+    var v = {};
+    (current.inputs || []).forEach(function (f) { v[f.k] = $('in-' + f.k).value; });
+    return v;
+  }
+
+  function select(i) {
+    current = programs[i];
+    clearTimeout(runTimer);
+    Array.prototype.forEach.call(grid.querySelectorAll('.prog'), function (b, j) {
+      if (j === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+    $('fileName').textContent = current.file;
+    $('progName').textContent = current.name;
+    codeEl.innerHTML = highlight(current.code, lang);
+    var n = current.code.split('\n').length, g = [];
+    for (var k = 1; k <= n; k++) g.push(k);
+    gutter.textContent = g.join('\n');
+    renderFields();
+    out.textContent = 'Click Run to see the output.';
+    out.className = 'out-body idle';
+    status.textContent = 'Ready';
+    status.className = 'status';
+    setCopy('Copy', '');
+    stack.hidden = false;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    stack.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  runBtn.addEventListener('click', function () {
+    if (!current) return;
+    clearTimeout(runTimer);
+    status.textContent = 'Running...';
+    status.className = 'status';
+    out.className = 'out-body idle';
+    out.textContent = 'Building ' + current.file + ' ...';
+    var p = current, vals = readFields();
+    runTimer = setTimeout(function () {
+      out.className = 'out-body';
+      out.textContent = p.run(vals);
+      status.textContent = 'Finished, exit code 0';
+      status.className = 'status ok';
+    }, 350);
+  });
+
+  function setCopy(label, state) {
+    copyBtn.textContent = label;
+    if (state) copyBtn.setAttribute('data-state', state); else copyBtn.removeAttribute('data-state');
+  }
+  function copyText(t) {
+    var legacy = function () {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = t;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) { return false; }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return legacy(); });
+    }
+    return Promise.resolve(legacy());
+  }
+  copyBtn.addEventListener('click', function () {
+    if (!current) return;
+    clearTimeout(copyTimer);
+    copyText(current.code).then(function (ok) {
+      if (ok) {
+        setCopy('Copied', 'done');
+      } else {
+        var r = document.createRange();
+        r.selectNodeContents(codeEl);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+        setCopy('Press Ctrl+C', '');
+      }
+      copyTimer = setTimeout(function () { setCopy('Copy', ''); }, 2000);
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
